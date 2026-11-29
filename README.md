@@ -24,7 +24,7 @@ Set `ASSETFEED_API_KEY` to a key from https://assetfeed.com/api-keys. Free accou
 
 - Every tool call sends its input to `https://api.assetfeed.com` with your API key. Nothing else is sent, and the plugin keeps no state and writes no files.
 - `assetfeed_ocr_image` reads the local image files you or the agent name and sends their content to the API.
-- Checks made with an API key are not stored by the AI detector.
+- Data handling follows https://assetfeed.com/inference-data-policy. OCR, embeddings and rerank requests paid with free-plan credits may be stored for up to 24 months and used to train AssetFeed models (section 3). AI text checks made with an API key are not stored and not used for training (section 4).
 - No telemetry. No background processes. No shell commands. The plugin does not update itself.
 - The key is read through Hermes (`agent.secret_scope`).
 
