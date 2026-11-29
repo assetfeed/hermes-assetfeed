@@ -1,0 +1,18 @@
+name: assetfeed
+version: "0.1.0"
+description: "AssetFeed API tools: AI text check, image OCR, embeddings, rerank and finance-post classifier."
+author: AssetFeed
+license: MIT
+homepage: https://assetfeed.com/models
+requires_hermes: ">=0.21.5"
+requires_env:
+  - name: ASSETFEED_API_KEY
+    description: "AssetFeed API key"
+    url: "https://assetfeed.com/api-keys"
+    secret: true
+provides_tools:
+  - assetfeed_check_ai_text
+  - assetfeed_ocr_image
+  - assetfeed_embed_texts
+  - assetfeed_rerank_documents
+  - assetfeed_classify_post
