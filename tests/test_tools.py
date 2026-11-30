@@ -4,8 +4,10 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.error
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest import mock
 
@@ -44,9 +46,46 @@ class Base(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def call(self, fn, args, body=None, side_effect=None):
-        with mock.patch("urllib.request.urlopen", side_effect=side_effect, return_value=FakeResponse(body)) as m:
+        with mock.patch.object(client._OPENER, "open", side_effect=side_effect, return_value=FakeResponse(body)) as m:
             out = json.loads(fn(args))
         return out, m
+
+
+class RedirectTest(Base):
+    def test_redirect_is_refused_and_key_not_forwarded(self):
+        seen = []
+
+        class Target(BaseHTTPRequestHandler):
+            def do_POST(self):
+                seen.append(self.headers.get("Authorization"))
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        target = HTTPServer(("127.0.0.1", 0), Target)
+
+        class Redirector(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(307)
+                self.send_header("Content-Length", "0")
+                self.send_header("Location", f"http://127.0.0.1:{target.server_port}/")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        origin = HTTPServer(("127.0.0.1", 0), Redirector)
+        for server in (target, origin):
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+        with self.assertRaises(client.AssetFeedError) as ctx:
+            client.post(f"http://127.0.0.1:{origin.server_port}/", json_body={})
+        self.assertIn("307", str(ctx.exception))
+        self.assertEqual(seen, [])
 
 
 class RegisterTest(unittest.TestCase):

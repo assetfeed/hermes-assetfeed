@@ -27,6 +27,17 @@ class AssetFeedError(Exception):
     """A request failed; the message is safe to show to the model."""
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect so the Authorization header never reaches another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+
+# The API never redirects; a 3xx is reported as an API error instead of being followed.
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def api_key() -> str:
     try:
         from agent.secret_scope import get_secret  # provided by Hermes
@@ -76,7 +87,7 @@ def post(url: str, *, json_body: dict | None = None, multipart: dict | None = No
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(url, data=data, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 (fixed https host)
+        with _OPENER.open(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 (fixed https host)
             body = json.loads(response.read())
     except urllib.error.HTTPError as exc:
         raise _http_error(exc, key) from exc
