@@ -101,6 +101,16 @@ class RegisterTest(unittest.TestCase):
         self.assertEqual(len(names), 5)
 
 
+class UserAgentTest(Base):
+    def test_sends_explicit_user_agent(self):
+        body = {"data": {"status": "too_short"}}
+        _, m = self.call(tools.check_ai_text, {"text": "word " * 60}, body)
+        ua = m.call_args.args[0].get_header("User-agent")
+        self.assertEqual(ua, client.USER_AGENT)
+        self.assertNotIn("urllib", ua)
+        self.assertIn(f'version: "{ua.split("/")[1]}"', (ROOT / "plugin.yaml").read_text())
+
+
 class DetectorTest(Base):
     def test_ok(self):
         body = {"data": {"status": "ok", "ai_fraction": 0.8, "unsure_fraction": 0.1, "verdict": "ai", "words": 60,

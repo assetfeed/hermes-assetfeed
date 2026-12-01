@@ -14,6 +14,8 @@ MODELS_URL = f"{API_BASE_URL}/api/v1/models"
 DETECTOR_URL = f"{API_BASE_URL}/api/v1/ai-detector/checks"
 CLASSIFIER_URL = f"{API_BASE_URL}/api/v1/classifier/classify"
 KEY_ENV = "ASSETFEED_API_KEY"
+# Cloudflare rejects the default Python-urllib agent (403, error 1010); keep in sync with plugin.yaml.
+USER_AGENT = "hermes-assetfeed/0.1.0"
 TIMEOUT_SECONDS = 60
 _DETAIL_LIMIT = 300
 _STATUS_LABELS = {
@@ -74,7 +76,7 @@ def post(url: str, *, json_body: dict | None = None, multipart: dict | None = No
     key = api_key()
     if not key:
         raise AssetFeedError(f"Set {KEY_ENV} to an AssetFeed API key (https://assetfeed.com/api-keys).")
-    headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
+    headers = {"Authorization": f"Bearer {key}", "Accept": "application/json", "User-Agent": USER_AGENT}
     if multipart is not None:
         boundary = uuid.uuid4().hex
         data = b"".join(
